@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIÈCE-SÛRE AI v3.0 - Gendarme de Vérification</title>
+    <style>
+        :root { --primary: #2563eb; --success: #16a34a; --danger: #dc2626; --warning: #ca8a04; --bg: #f8fafc; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: #1e293b; max-width: 850px; margin: 0 auto; padding: 20px; line-height: 1.6; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-left: 5px solid var(--primary); transition: all 0.3s; }
+        .card.blocked { border-left-color: var(--danger); opacity: 0.6; pointer-events: none; filter: grayscale(0.5); }
+        .card.verified { border-left-color: var(--success); }
+        h1 { color: var(--primary); font-size: 1.6rem; margin-top: 0; display: flex; align-items: center; gap: 10px; }
+        h2 { font-size: 1.1rem; margin-top: 0; display: flex; align-items: center; gap: 8px; }
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+        .badge-pending { background: #fef3c7; color: var(--warning); }
+        .badge-verified { background: #dcfce7; color: var(--success); }
+        
+        label { display: block; font-weight: 600; margin-top: 12px; font-size: 0.9rem; }
+        input, select { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem; box-sizing: border-box; }
+        button { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; font-size: 1rem; font-weight: 600; margin-top: 15px; width: 100%; transition: background 0.2s; }
+        button:hover { background: #1d4ed8; }
+        .btn-secondary { background: #64748b; }
+        .btn-secondary:hover { background: #475569; }
+        
+        .link-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+        .link-btn { text-decoration: none; background: #e0f2fe; color: #0369a1; padding: 12px; border-radius: 6px; font-size: 0.9rem; display: flex; align-items: center; gap: 8px; border: 1px solid #bae6fd; transition: background 0.2s; }
+        .link-btn:hover { background: #bae6fd; }
+        .link-btn.special { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+        .link-btn.special:hover { background: #fde68a; }
+        
+        .info-box { background: #eff6ff; padding: 12px; border-radius: 6px; border-left: 4px solid var(--primary); font-size: 0.9rem; margin-top: 15px; }
+        .warning-box { background: #fef3c7; padding: 12px; border-radius: 6px; border-left: 4px solid var(--warning); font-size: 0.9rem; margin-top: 15px; }
+        
+        .log-area { background: #0f172a; color: #94a3b8; padding: 15px; border-radius: 6px; font-family: monospace; font-size: 0.85rem; max-height: 150px; overflow-y: auto; margin-top: 30px; border: 1px solid #334155; }
+        .hidden { display: none !important; }
+        
+        @media print {
+            body { background: white; padding: 0; }
+            .no-print { display: none !important; }
+            .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+            .log-area { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1 class="no-print">🔧 PIÈCE-SÛRE AI <span style="font-size:0.9rem; color:#64748b; font-weight:normal;">v3.0 - Gendarme de Vérification</span></h1>
+    <p class="no-print" style="color: #64748b; font-size: 0.9rem; background: #fee2e2; padding: 10px; border-radius: 6px; border-left: 4px solid var(--danger);">
+        ⚠️ <strong>RÈGLE D'OR :</strong> NE PAS DEVINER. VÉRIFIER. SI LA VÉRIFICATION EST IMPOSSIBLE : BLOQUER LA COMMANDE.
+    </p>
+
+    <!-- ÉTAPE 1 : IDENTIFICATION -->
+    <div class="card" id="step1">
+        <h2>1️⃣ Identification du Véhicule</h2>
+        <p style="font-size:0.9rem; color:#64748b;">Saisissez les informations de la carte grise. L'application adaptera les sources selon la marque.</p>
+        
+        <label for="marque">Marque :</label>
+        <select id="marque">
+            <option value="">-- Sélectionner --</option>
+            <option value="citroen">Citroën</option>
+            <option value="peugeot">Peugeot</option>
+            <option value="renault">Renault</option>
+            <option value="volkswagen">Volkswagen</option>
+            <option value="bmw">BMW</option>
+            <option value="toyota">Toyota</option>
+            <option value="fiat">Fiat</option>
+            <option value="alfa">Alfa Romeo</option>
+            <option value="lancia">Lancia</option>
+            <option value="jeep">Jeep</option>
+        </select>
+
+        <label for="modele">Modèle :</label>
+        <input type="text" id="modele" placeholder="Ex: C2, Clio, 500">
+
+        <label for="moteur">Motorisation / Année :</label>
+        <input type="text" id="moteur" placeholder="Ex: 1.1 i, 2005">
+
+        <label for="immat">Immatriculation :</label>
+        <input type="text" id="immat" placeholder="Ex: EW-748-HM" style="text-transform: uppercase;">
+
+        <button onclick="genererLiens()">🔗 Générer les sources de vérification</button>
+    </div>
+
+    <!-- ÉTAPE 2 : DÉCLARATION DE PREUVE -->
+    <div class="card blocked" id="step2">
+        <h2>2️⃣ Vérification de la Référence Constructeur (OEM)</h2>
+        <span class="badge badge-pending">⏳ En attente de déclaration de preuve</span>
+        
+        <div id="sourceInfo" class="info-box" style="display:none;"></div>
+        <div class="link-group" id="eclateLinks"></div>
+
+        <hr style="margin: 20px 0; border: 0; border-top: 1px solid #e2e8f0;">
+        
+        <label for="pieceNom">Nom de la pièce recherchée :</label>
+        <input type="text" id="pieceNom" placeholder="Ex: Filtre à air">
+
+        <label for="oemRef">Référence OEM trouvée (OBLIGATOIRE) :</label>
+        <input type="text" id="oemRef" placeholder="Ex: 1444.VH ou 8200034261">
+
+        <label for="sourceVerif">🔒 Source de vérification utilisée (OBLIGATOIRE) :</label>
+        <select id="sourceVerif">
+            <option value="">-- Sélectionner votre source --</option>
+            <option value="openPER">openPER (Open-source Fiat/Alfa/Lancia/Jeep)</option>
+            <option value="servicebox">Service Box (Gratuit - Compte Pro PSA)</option>
+            <option value="oscaro_plaque">Oscaro (Recherche par immatriculation)</option>
+            <option value="realoem">RealOEM (BMW)</option>
+            <option value="catalogue_papier">Catalogue papier constructeur</option>
+            <option value="facture_client">Ancienne facture client</option>
+            <option value="piece_montee">Vérification sur pièce montée</option>
+            <option value="autre">Autre (à préciser)</option>
+        </select>
+
+        <label for="sourceDetail">Précisions sur la source (optionnel) :</label>
+        <input type="text" id="sourceDetail" placeholder="Ex: Page 42, Éclaté moteur, etc.">
+        
+        <button onclick="validerOEM()" class="btn-secondary">✅ Valider la preuve OEM</button>
+    </div>
+
+    <!-- ÉTAPE 3 : ÉQUIVALENCE & COMMANDE -->
+    <div class="card blocked" id="step3">
+        <h2>3️⃣ Équivalence et Décision de Commande</h2>
+        <span class="badge badge-verified">✅ Référence OEM vérifiée : <strong id="displayOEM">-</strong></span>
+        <p style="font-size:0.85rem; color:#64748b; margin-top:5px;">Source déclarée : <em id="displaySource">-</em></p>
+        
+        <div class="info-box">
+            💡 <strong>Rappel :</strong> La référence commerciale ci-dessous n'est qu'une <em>équivalence</em>. Elle doit impérativement correspondre à l'OEM validé à l'étape précédente.
+        </div>
+
+        <div class="link-group">
+            <a href="#" id="linkMann" target="_blank" class="link-btn">🔍 Vérifier l'équivalence MANN-Filter</a>
+            <a href="#" id="linkBosch" target="_blank" class="link-btn">🔍 Vérifier l'équivalence Bosch</a>
+            <a href="#" id="linkOscaro" target="_blank" class="link-btn">🔍 Vérifier le prix sur Oscaro</a>
+        </div>
+
+        <hr style="margin: 20px 0; border: 0; border-top: 1px solid #e2e8f0;">
+        
+        <label for="refFinale">Référence commerciale finale à commander :</label>
+        <input type="text" id="refFinale" placeholder="Ex: MANN C 3485/2">
+        
+        <button onclick="autoriserCommande()" style="background: var(--success);">🚀 AUTORISER LA COMMANDE</button>
+    </div>
+
+    <!-- ÉTAPE 4 : FICHE DE DÉCISION -->
+    <div class="card hidden" id="step4" style="border-left-color: var(--success);">
+        <h2>📄 Fiche de Décision Validée</h2>
+        <div id="ficheDecision" style="background: #f8fafc; padding: 20px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 0.95rem;"></div>
+        <button onclick="window.print()" class="btn-secondary no-print" style="margin-top: 20px;">🖨️ Imprimer / Sauvegarder en PDF</button>
+        <button onclick="location.reload()" class="btn-secondary no-print" style="margin-top: 10px; background: #94a3b8;">🔄 Nouvelle recherche</button>
+    </div>
+
+    <!-- JOURNAL DE TRAÇABILITÉ -->
+    <div class="log-area no-print" id="logArea">
+        > [SYSTEM] PIÈCE-SÛRE AI v3.0 initialisé.<br>
+        > [REGLE] Mode "Gendarme" actif : déclaration de source obligatoire.
+    </div>
+
+    <script>
+        let vehiculeData = {};
+
+        function log(message) {
+            const logArea = document.getElementById('logArea');
+            const time = new Date().toLocaleTimeString('fr-FR');
+            logArea.innerHTML += `> [${time}] ${message}<br>`;
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+
+        function genererLiens() {
+            const marque = document.getElementById('marque').value;
+            const modele = document.getElementById('modele').value.trim();
+            const moteur = document.getElementById('moteur').value.trim();
+            const immat = document.getElementById('immat').value.trim().toUpperCase();
+
+            if (!marque || !modele) {
+                alert("⚠️ Veuillez au moins sélectionner la marque et saisir le modèle.");
+                return;
+            }
+
+            vehiculeData = { marque, modele, moteur, immat };
+            let linksHTML = '';
+            let infoHTML = '';
+
+            // LOGIQUE ADAPTATIVE INTELLIGENTE PAR MARQUE
+            const marquesFiatGroup = ['fiat', 'alfa', 'lancia', 'jeep'];
+            const marquesPSA = ['citroen', 'peugeot'];
+
+            if (marquesFiatGroup.includes(marque)) {
+                infoHTML = `<strong>🏆 Source open-source détectée :</strong> Pour ${marque.toUpperCase()}, utilisez <a href="https://eper.fiatforum.com/" target="_blank">openPER</a> (licence MIT, gratuit, fiable).`;
+                linksHTML += `<a href="https://eper.fiatforum.com/" target="_blank" class="link-btn special">📂 openPER (Catalogue officiel open-source)</a>`;
+            } 
+            else if (marquesPSA.includes(marque)) {
+                infoHTML = `<strong>💡 Méthode validée :</strong> Pour ${marque.toUpperCase()}, la méthode la plus fiable est la recherche par immatriculation sur Oscaro ou via Service Box (compte Pro gratuit).`;
+                if (immat) {
+                    linksHTML += `<a href="https://www.oscaro.com/" target="_blank" class="link-btn special">🔍 Oscaro (Saisir la plaque : ${immat})</a>`;
+                }
+                linksHTML += `<a href="https://servicebox.peugeot.com/" target="_blank" class="link-btn">📂 Service Box (Compte Pro requis)</a>`;
+            }
+            else if (marque === 'bmw') {
+                infoHTML = `<strong>💡 Source recommandée :</strong> Pour BMW, utilisez <a href="https://www.realoem.com/" target="_blank">RealOEM.com</a> (gratuit, très fiable).`;
+                linksHTML += `<a href="https://www.realoem.com/" target="_blank" class="link-btn special">📂 RealOEM (Catalogue BMW gratuit)</a>`;
+            }
+            else {
+                infoHTML = `<strong>⚠️ Mode Gendarme activé :</strong> Aucune source open-source fiable détectée pour ${marque.toUpperCase()}. Vous devez déclarer manuellement votre source de vérification ci-dessous.`;
+            }
+
+            // Recherche Google ciblée en backup
+            const queryGoogle = `"référence" OR "OEM" OR "éclaté" ${marque} ${modele} ${moteur} -occasion -casse -leboncoin`;
+            linksHTML += `<a href="https://www.google.com/search?q=${encodeURIComponent(queryGoogle)}" target="_blank" class="link-btn">🔍 Recherche Google ciblée (hors occasion)</a>`;
+
+            document.getElementById('sourceInfo').innerHTML = infoHTML;
+            document.getElementById('sourceInfo').style.display = 'block';
+            document.getElementById('eclateLinks').innerHTML = linksHTML;
+            document.getElementById('step2').classList.remove('blocked');
+            log(`✅ Sources adaptées pour ${marque.toUpperCase()} ${modele}. Mode Gendarme actif.`);
+        }
+
+        function validerOEM() {
+            const ref = document.getElementById('oemRef').value.trim();
+            const piece = document.getElementById('pieceNom').value.trim();
+            const source = document.getElementById('sourceVerif').value;
+            const detail = document.getElementById('sourceDetail').value.trim();
+
+            if (!ref || !piece) {
+                alert("⛔ BLOCAGE : Vous devez saisir le nom de la pièce ET la référence OEM.\n\nRappel : NE PAS DEVINER.");
+                log("❌ Tentative de validation bloquée : Champs OEM vides.");
+                return;
+            }
+
+            if (!source) {
+                alert("⛔ BLOCAGE : Vous devez déclarer la source de vérification utilisée.\n\nC'est la règle d'or de PIÈCE-SÛRE AI.");
+                log("❌ Tentative de validation bloquée : Source non déclarée.");
+                return;
+            }
+
+            document.getElementById('displayOEM').textContent = ref;
+            document.getElementById('displaySource').textContent = source + (detail ? ' - ' + detail : '');
+            document.getElementById('step3').classList.remove('blocked');
+            document.getElementById('step2').classList.add('verified');
+            
+            // Pré-remplir les liens de recherche commerciale
+            document.getElementById('linkMann').href = `https://www.mann-filter.com/fr-fr/catalogue.html?search=${encodeURIComponent(ref)}`;
+            document.getElementById('linkBosch').href = `https://www.bosch-automotive-aftermarket.com/fr/fr/search/?query=${encodeURIComponent(ref)}`;
+            document.getElementById('linkOscaro').href = `https://www.oscaro.com/search?query=${encodeURIComponent(ref)}`;
+            
+            log(`✅ Preuve OEM enregistrée : ${ref} (Source : ${source}). Étape 3 débloquée.`);
+        }
+
+        function autoriserCommande() {
+            const refFinale = document.getElementById('refFinale').value.trim();
+            if (!refFinale) {
+                alert("⛔ BLOCAGE : Veuillez saisir la référence commerciale finale à commander.");
+                return;
+            }
+
+            const date = new Date().toLocaleString('fr-FR');
+            const immatAffiche = vehiculeData.immat ? vehiculeData.immat : "Non fournie";
+            const source = document.getElementById('sourceVerif').value;
+            const detail = document.getElementById('sourceDetail').value.trim();
+            
+            const fiche = `
+                <h3 style="margin-top:0; color: var(--success); display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:1.5rem;">✅</span> COMMANDE AUTORISÉE
+                </h3>
+                <hr style="border:0; border-top:1px solid #cbd5e1; margin: 15px 0;">
+                <p><strong>📅 Date de vérification :</strong> ${date}</p>
+                <p><strong>🚗 Véhicule :</strong> ${vehiculeData.marque.toUpperCase()} ${vehiculeData.modele} | ${vehiculeData.moteur}</p>
+                <p><strong>🔢 Immatriculation :</strong> ${immatAffiche}</p>
+                <p><strong>🔧 Pièce :</strong> ${document.getElementById('pieceNom').value}</p>
+                <p><strong>🏭 Référence OEM Vérifiée :</strong> <span style="background:#dcfce7; padding:2px 6px; border-radius:4px; font-weight:bold;">${document.getElementById('oemRef').value}</span></p>
+                <p><strong>🔍 Source de vérification :</strong> <span style="background:#e0f2fe; padding:2px 6px; border-radius:4px; font-weight:bold;">${source}</span> ${detail ? '<em>(' + detail + ')</em>' : ''}</p>
+                <p><strong>📦 Référence Commandée :</strong> <span style="background:#e0f2fe; padding:2px 6px; border-radius:4px; font-weight:bold;">${refFinale}</span></p>
+                <p style="margin-top:20px; font-size:0.85rem; color:#64748b; border-top: 1px dashed #cbd5e1; padding-top: 10px;">
+                    <strong>Protocole PIÈCE-SÛRE AI v3.0 respecté :</strong><br>
+                    1. Identification du véhicule ✅<br>
+                    2. Référence OEM trouvée ✅<br>
+                    3. Source de vérification déclarée ✅<br>
+                    4. Croisement des références et validation humaine ✅
+                </p>
+            `;
+            
+            document.getElementById('ficheDecision').innerHTML = fiche;
+            document.getElementById('step4').classList.remove('hidden');
+            document.getElementById('step3').classList.add('verified');
+            log(`🚀 COMMANDE AUTORISÉE pour la référence : ${refFinale}`);
+        }
+    </script>
+</body>
+</html>
